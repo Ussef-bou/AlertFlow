@@ -1,0 +1,17 @@
+feature,importance
+historicalFrequency,0.24975801525101132
+correlationCount,0.19454753344597475
+businessCriticality,0.14857830012958329
+keywordScore,0.1471120009966349
+metricsSeverity_INFO,0.08173928955067705
+metricsSeverity_CRITICAL,0.04368418727388661
+metricsSeverity_MINOR,0.03367246781148131
+department_Agriculture,0.026312930224867817
+metricsSeverity_MAJOR,0.02121919210387386
+department_Finance,0.01238408874434011
+department_IT,0.011141274699029964
+department_Securite,0.010459921346724682
+sourceReliability,0.009731669343662494
+duplicateCount,0.004888079317656719
+department_Maritime,0.0031594485475624173
+department_Sante,0.0016116012130327477

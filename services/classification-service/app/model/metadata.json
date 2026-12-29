@@ -1,0 +1,63 @@
+{
+  "model": "RandomForestClassifier",
+  "version": "1.0.0",
+  "exported_at": "2026-08-14T15:12:40.983023+00:00",
+  "training_type": "synthetic_v1",
+  "algorithm_parameters": {
+    "n_estimators": 100,
+    "max_depth": 10,
+    "min_samples_split": 5,
+    "class_weight": "balanced"
+  },
+  "input_features": [
+    "department",
+    "metricsSeverity",
+    "businessCriticality",
+    "keywordScore",
+    "historicalFrequency",
+    "correlationCount",
+    "duplicateCount",
+    "sourceReliability"
+  ],
+  "categorical_features": [
+    "department",
+    "metricsSeverity"
+  ],
+  "numeric_features": [
+    "businessCriticality",
+    "keywordScore",
+    "historicalFrequency",
+    "correlationCount",
+    "duplicateCount",
+    "sourceReliability"
+  ],
+  "encoded_feature_order": [
+    "department_Agriculture",
+    "department_Finance",
+    "department_IT",
+    "department_Maritime",
+    "department_Sante",
+    "department_Securite",
+    "metricsSeverity_CRITICAL",
+    "metricsSeverity_INFO",
+    "metricsSeverity_MAJOR",
+    "metricsSeverity_MINOR",
+    "businessCriticality",
+    "keywordScore",
+    "historicalFrequency",
+    "correlationCount",
+    "duplicateCount",
+    "sourceReliability"
+  ],
+  "classes": [
+    "CRITICAL",
+    "INFO",
+    "MAJOR",
+    "MINOR"
+  ],
+  "preprocessing": {
+    "categorical_encoder": "OneHotEncoder",
+    "handle_unknown": "ignore",
+    "numeric_scaling": false
+  }
+}

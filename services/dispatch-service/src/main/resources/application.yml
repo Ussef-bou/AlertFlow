@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: dispatch-service
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+    consumer:
+      group-id: ${DISPATCH_CONSUMER_GROUP:dispatch-service}
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: all
+      retries: 3
+
+    listener:
+      ack-mode: MANUAL_IMMEDIATE
+
+server:
+  port: ${SERVER_PORT:8087}
+
+dispatch:
+  topics:
+    input: ${DISPATCH_INPUT_TOPIC:routed-notifications}
+    output: ${DISPATCH_OUTPUT_TOPIC:notification-commands}
+
+  consumer:
+    group-id: ${DISPATCH_CONSUMER_GROUP:dispatch-service}
+
+  channels:
+    websocket:
+      enabled: ${DISPATCH_WEBSOCKET_ENABLED:true}
+    email:
+      enabled: ${DISPATCH_EMAIL_ENABLED:true}
+    whatsapp:
+      enabled: ${DISPATCH_WHATSAPP_ENABLED:false}
+
+logging:
+  level:
+    com.alertflow.dispatch: DEBUG
+    org.springframework.kafka: DEBUG
+    org.apache.kafka: DEBUG

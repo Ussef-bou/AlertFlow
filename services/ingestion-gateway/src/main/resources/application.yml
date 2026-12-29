@@ -1,0 +1,71 @@
+spring:
+  application:
+    name: ingestion-gateway
+
+  # ============================================================
+  # KAFKA
+  # ============================================================
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+  # ============================================================
+  # DATASOURCE (PostgreSQL)
+  # ============================================================
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/alertdb}
+    username: ${DB_USERNAME:alertuser}
+    password: ${DB_PASSWORD:alertpass}
+    driver-class-name: org.postgresql.Driver
+
+  # ============================================================
+  # JPA / HIBERNATE (CORRIGÉ : au même niveau que datasource)
+  # ============================================================
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  # ============================================================
+  # REDIS
+  # ============================================================
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+# ============================================================
+# SERVER
+# ============================================================
+server:
+  port: ${INGESTION_REST_PORT:8080}
+
+# ============================================================
+# KAFKA TOPICS
+# ============================================================
+kafka:
+  topics:
+    alerts:
+      received: alerts.received
+    deadletter: dead-letter-alerts
+
+# ============================================================
+# LOGGING
+# ============================================================
+logging:
+  level:
+    com.alertflow: DEBUG
+
+# ============================================================
+# GRPC
+# ============================================================
+grpc:
+  server:
+    port: ${INGESTION_GRPC_PORT:9090}

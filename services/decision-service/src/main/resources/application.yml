@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: decision-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/alertdb}
+    username: ${DB_USERNAME:alertuser}
+    password: ${DB_PASSWORD:alertpass}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:decision-service}
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    listener:
+      ack-mode: MANUAL_IMMEDIATE
+
+decision:
+  kafka:
+    input-topic: ${DECISION_INPUT_TOPIC:alerts.classified}
+    output-topic: ${DECISION_OUTPUT_TOPIC:routed-notifications}
+
+destination-resolver:
+  grpc:
+    host: ${DESTINATION_RESOLVER_GRPC_HOST:localhost}
+    port: ${DESTINATION_RESOLVER_GRPC_PORT:9086}
+
+sla:
+  watchdog:
+    fixed-delay-ms: ${SLA_WATCHDOG_DELAY_MS:15000}
+
+server:
+  port: ${SERVER_PORT:8083}
+
+logging:
+  level:
+    com.alertflow.decision: DEBUG
+    org.springframework.kafka: DEBUG
+    org.apache.kafka: DEBUG
+    com.omninetworks: DEBUG

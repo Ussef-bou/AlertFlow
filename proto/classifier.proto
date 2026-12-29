@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package omninetworks.alerting.v1;
+
+option java_package = "com.omninetworks.alerting.v1";
+option java_multiple_files = true;
+
+import "alert.proto";
+
+// ---------------------------------------------------------------------------
+// Contrat entre l'orchestrateur de classification (Java) et le service ML (Python)
+// Volontairement séparé du message Alert complet : le service ML ne doit connaître
+// que les features dont il a besoin, pas tout le domaine métier.
+// ---------------------------------------------------------------------------
+
+service ClassifierService {
+  rpc Classify(ClassifyRequest) returns (ClassifyResponse);
+}
+
+message ClassifyRequest {
+  string alert_id = 1;              // pour le logging/traçabilité côté service ML
+  string correlation_id = 2;
+
+  // Features exactement alignées sur celles utilisées à l'entraînement du modèle
+  SourceType source_type = 3;
+  string department = 4;
+  double keyword_severity_score = 5;
+  double business_criticality = 6;
+  int32 historical_frequency_24h = 7;
+  int32 correlation_count = 8;
+  bool is_business_hours = 9;
+  double source_reliability_score = 10;
+}
+
+message ClassifyResponse {
+  Severity severity = 1;
+  double confidence = 2;
+  string model_version = 3;
+  repeated FeatureContribution top_features = 4;
+}

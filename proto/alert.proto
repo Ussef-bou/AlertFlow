@@ -1,0 +1,158 @@
+syntax = "proto3";
+
+package omninetworks.alerting.v1;
+
+option java_package = "com.omninetworks.alerting.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum SourceType {
+  SOURCE_TYPE_UNSPECIFIED = 0;
+  MONITORING = 1;      // outil de supervision (ex : métriques infra)
+  IOT = 2;              // capteur / device
+  API_EXTERNAL = 3;      // API tierce ou d'un département
+  MANUAL = 4;            // déclenchement humain
+  SIMULATOR = 5;         // généré par le simulateur de test
+}
+
+// Contrôle qui peut voir le détail de l'alerte, et sur quels canaux elle
+// peut être diffusée (logique différée, champ présent dès maintenant)
+enum ConfidentialityLevel {
+  CONFIDENTIALITY_UNSPECIFIED = 0;
+  PUBLIC = 1;
+  INTERNAL = 2;
+  CONFIDENTIAL = 3;
+  RESTRICTED = 4;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  INFO = 1;
+  MINOR = 2;
+  MAJOR = 3;
+  CRITICAL = 4;
+}
+
+enum Tier {
+  TIER_UNSPECIFIED = 0;
+  TIER_1_AUTOMATED = 1;   // hors périmètre MVP — présent pour l'avenir
+  TIER_2_STANDARD = 2;
+  TIER_3_CRITICAL = 3;
+}
+
+enum CriticalityLevel {
+  CRITICALITY_LEVEL_UNSPECIFIED = 0;
+  LOW = 1;
+  MEDIUM = 2;
+  HIGH = 3;
+}
+
+// Cycle de vie complet de l'alerte
+enum AlertStatus {
+  ALERT_STATUS_UNSPECIFIED = 0;
+  RECEIVED = 1;
+  VALIDATED = 2;
+  ENRICHED = 3;
+  CLASSIFIED = 4;
+  ASSIGNED = 5;
+  NOTIFIED = 6;
+  ACKNOWLEDGED = 7;
+  IN_PROGRESS = 8;
+  ESCALATED = 9;
+  RESOLVED = 10;
+  CLOSED = 11;
+  REJECTED = 12;
+  DUPLICATE_MERGED = 13;
+}
+
+// ---------------------------------------------------------------------------
+// Ce qu'une source A LE DROIT D'ENVOYER (service d'ingestion, REST/gRPC).
+// Aucun champ de classification : ces valeurs ne sont JAMAIS fournies par la
+// source, uniquement calculées par le pipeline Enrichment -> Classification
+// -> Decision. Le service d'ingestion doit rejeter/ignorer tout champ de ce
+// type reçu dans un payload.
+// ---------------------------------------------------------------------------
+message AlertSubmission {
+  string source_id = 1;      // id de la source enregistrée (table sources)
+  string department = 2;
+  string title = 3;
+  string description = 4;
+  map<string, string> raw_metrics = 5; // ex: "cpu_usage": "94"
+}
+
+// ---------------------------------------------------------------------------
+// Message principal — publié et enrichi progressivement sur les topics Kafka
+// (raw-alerts -> processed-alerts -> classified-alerts -> routed-notifications)
+// ---------------------------------------------------------------------------
+message Alert {
+  string id = 1;
+  string correlation_id = 2;
+
+  SourceInfo source = 3;
+  string department = 4;
+  ConfidentialityLevel confidentiality_level = 5; // logique différée, champ présent
+  string title = 6;
+  string description = 7;
+
+  google.protobuf.Timestamp received_at = 8;
+
+  EnrichmentData enrichment = 9;             // rempli par l'Enrichment Service
+  ClassificationResult classification = 10;  // rempli par le Classification Service (IA) — severity + confidence UNIQUEMENT
+  DecisionResult decision = 11;              // rempli par le Decision Service — tier, assignation, SLA
+
+  AlertStatus status = 12;
+  string resolution_note = 13;
+
+  map<string, string> metadata = 14; // extensible sans casser le schéma existant
+}
+
+message SourceInfo {
+  string source_id = 1;
+  SourceType type = 2;
+}
+
+// Résultat de l'Enrichment Service
+message EnrichmentData {
+  double business_criticality = 1;
+  double source_reliability_score = 2;
+  int32 historical_frequency_24h = 3;
+  int32 correlation_count = 4;
+  bool is_duplicate = 5;
+  int32 duplicate_count = 6;
+  string resource_name = 7;
+}
+
+// Résultat du Classification Service (IA) — UNIQUEMENT sévérité + confiance.
+// Ne contient ni tier ni priority : ce ne sont pas des décisions de l'IA,
+// voir DecisionResult.
+message ClassificationResult {
+  Severity severity = 1;
+  double confidence = 2;
+  string model_version = 3;
+  bool used_fallback = 4;
+  repeated FeatureContribution top_features = 5; // pour l'explicabilité affichée au dashboard
+}
+
+message FeatureContribution {
+  string feature_name = 1;
+  double importance = 2;
+}
+
+// Résultat du Decision Service — recherche déterministe dans decision_matrix,
+// PAS un calcul de l'IA. Combine la sévérité (ClassificationResult) avec la
+// criticité métier et la corrélation pour déterminer qui s'en occupe.
+message DecisionResult {
+  Tier tier = 1;
+  CriticalityLevel criticality_level_applied = 2; // snapshot au moment de la décision
+  bool correlated_applied = 3;                    // snapshot au moment de la décision
+  string assigned_user_id = 4;                    // rempli XOR avec assigned_automation_id
+  string assigned_automation_id = 5;              // hors périmètre MVP, présent pour l'avenir
+  int32 escalation_level = 6;
+  google.protobuf.Timestamp notified_at = 7;
+  google.protobuf.Timestamp acknowledged_at = 8;
+}

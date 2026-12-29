@@ -1,0 +1,87 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: dashboard-bff
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/alertdb}
+    username: ${DB_USERNAME:alertuser}
+    password: ${DB_PASSWORD:alertpass}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+
+  jpa:
+
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# ============================================================================
+# AlertFlow-specific configuration
+# ============================================================================
+alertflow:
+
+  # Real-time WebSocket bridge (see NewAlertKafkaListener)
+  realtime:
+    topic: routed-notifications
+    consumer-group: dashboard-bff-realtime
+
+  # Kafka consumer lag report - GET /api/dashboard/kafka
+  # Matches AlertFlow's current topic/consumer-group naming convention.
+  # Rename here (not in code) if a service's group id or topic ever changes.
+  kafka-monitoring:
+    pairs:
+      - consumer-group: enrichment-service
+        topic: alerts.received
+      - consumer-group: classification-service-java
+        topic: alerts.enriched
+      - consumer-group: decision-service
+        topic: alerts.classified
+      - consumer-group: dispatch-service
+        topic: routed-notifications
+      - consumer-group: notification-service
+        topic: notification-commands
+
+  # Microservice health polling - GET /api/dashboard/services
+  # Each target must expose spring-boot-starter-actuator with
+  # management.endpoints.web.exposure.include=health.
+  service-health:
+    timeout-ms: 1500
+    targets:
+      - name: ingestion-service
+        base-url: http://localhost:8080
+      - name: enrichment-service
+        base-url: http://localhost:8091
+      - name: decision-service
+        base-url: http://localhost:8083
+      - name: notification-service
+        base-url: http://localhost:8084
+      - name: classification-service-java
+        base-url: http://localhost:8085
+      - name: registre-destinataires
+        base-url: http://localhost:8086
+      - name: dispatch-service
+        base-url: http://localhost:8087
+
+logging:
+  level:
+    com.alertflow.dashboardbff: INFO
+    org.hibernate.SQL: WARN

@@ -1,0 +1,27 @@
+server:
+  port: 8092
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/alertdb}
+    username: ${POSTGRES_USER:alertuser}
+    password: ${POSTGRES_PASSWORD:alertpass}
+    driver-class-name: org.postgresql.Driver
+
+simulateur:
+  ingestion:
+    rest-base-url: http://localhost:8080
+    grpc-host: localhost
+    grpc-port: 9090
+
+  mode: batch
+  alert-count: 1
+  delay-ms: 2000
+  transport: mixed
+  rest-ratio: 0.5
+  incident-ratio: 0.20
+  duplicate-ratio: 0.10
+
+logging:
+  level:
+    com.alertflow.simulateur: DEBUG

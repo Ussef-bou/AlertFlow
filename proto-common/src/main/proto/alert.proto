@@ -1,0 +1,217 @@
+syntax = "proto3";
+
+package omninetworks.alerting.v1;
+
+option java_package = "com.omninetworks.alerting.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum SourceType {
+  SOURCE_TYPE_UNSPECIFIED = 0;
+  MONITORING = 1;      // outil de supervision (ex : métriques infra)
+  IOT = 2;              // capteur / device
+  API_EXTERNAL = 3;      // API tierce ou d'un département
+  MANUAL = 4;            // déclenchement humain
+  SIMULATOR = 5;         // généré par le simulateur de test
+}
+
+
+enum ConfidentialityLevel {
+  CONFIDENTIALITY_UNSPECIFIED = 0;
+  PUBLIC = 1;
+  INTERNAL = 2;
+  CONFIDENTIAL = 3;
+  RESTRICTED = 4;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  INFO = 1;
+  MINOR = 2;
+  MAJOR = 3;
+  CRITICAL = 4;
+}
+
+enum Tier {
+  TIER_UNSPECIFIED = 0;
+  TIER_1_AUTOMATED = 1;   // hors périmètre MVP — présent pour l'avenir
+  TIER_2_STANDARD = 2;
+  TIER_3_CRITICAL = 3;
+}
+
+enum CriticalityLevel {
+  CRITICALITY_LEVEL_UNSPECIFIED = 0;
+  LOW = 1;
+  MEDIUM = 2;
+  HIGH = 3;
+}
+
+// Cycle de vie complet de l'alerte
+enum AlertStatus {
+  ALERT_STATUS_UNSPECIFIED = 0;
+  RECEIVED = 1;
+  VALIDATED = 2;
+  ENRICHED = 3;
+  CLASSIFIED = 4;
+  ASSIGNED = 5;
+  NOTIFIED = 6;
+  ACKNOWLEDGED = 7;
+  IN_PROGRESS = 8;
+  ESCALATED = 9;
+  RESOLVED = 10;
+  CLOSED = 11;
+  REJECTED = 12;
+  DUPLICATE_MERGED = 13;
+}
+
+
+message AlertSubmission {
+  string source_id = 1;
+  string department = 2;
+  string title = 3;
+  string description = 4;
+  map<string, string> raw_metrics = 5;
+  string alert_id = 6;
+  string correlation_id = 7;
+}
+
+
+
+
+
+
+
+message AlertResponse {
+  string alert_id = 1;
+  string correlation_id = 2;
+  string status = 3;
+  string received_at = 4;
+  string message = 5;
+}
+
+
+
+service AlertIngestion {
+
+  rpc SendAlert(AlertSubmission) returns (AlertResponse);
+
+
+  rpc StreamAlerts(stream AlertSubmission) returns (stream AlertResponse);
+}
+
+message Alert {
+  string id = 1;
+  string correlation_id = 2;
+
+  SourceInfo source = 3;
+  string department = 4;
+  ConfidentialityLevel confidentiality_level = 5;
+  string title = 6;
+  string description = 7;
+
+  google.protobuf.Timestamp received_at = 8;
+
+  EnrichmentData enrichment = 9;
+  ClassificationResult classification = 10;
+  DecisionResult decision = 11;
+
+  AlertStatus status = 12;
+  string resolution_note = 13;
+
+  map<string, string> metadata = 14;
+  map<string, string> raw_metrics = 15;
+}
+
+message SourceInfo {
+  string source_id = 1;
+  SourceType type = 2;
+}
+
+
+message EnrichmentData {
+  double business_criticality = 1;
+  double source_reliability_score = 2;
+  int32 historical_frequency_24h = 3;
+  int32 correlation_count = 4;
+  bool is_duplicate = 5;
+  int32 duplicate_count = 6;
+  string resource_name = 7;
+  string metrics_severity = 8;
+  double keyword_score = 9;
+}
+
+
+message ClassificationResult {
+  Severity severity = 1;
+  double confidence = 2;
+  string model_version = 3;
+  bool used_fallback = 4;
+  repeated FeatureContribution top_features = 5;
+}
+
+message FeatureContribution {
+  string feature_name = 1;
+  double importance = 2;
+}
+
+
+message DecisionResult {
+  Tier tier = 1;
+  CriticalityLevel criticality_level_applied = 2;
+  bool correlated_applied = 3;
+  string assigned_user_id = 4;
+  string assigned_automation_id = 5;
+  int32 escalation_level = 6;
+  google.protobuf.Timestamp notified_at = 7;
+  google.protobuf.Timestamp acknowledged_at = 8;
+}
+message ResolveDestinationRequest {
+  string department = 1;
+  string required_skill = 2;
+  int32 escalation_level = 3;
+  bool ignore_unavailability = 4;
+}
+
+message ResolveDestinationResponse {
+  string user_id = 1;
+  string user_full_name = 2;
+  string user_email = 3;
+  repeated string available_user_ids = 4;
+  string message = 5;
+}
+
+message GetUserContactRequest {
+  string user_id = 1;
+}
+
+message GetUserContactResponse {
+  string user_id = 1;
+  string user_full_name = 2;
+  string user_email = 3;
+}
+
+service DestinationResolver {
+
+  rpc ResolveDestination(
+      ResolveDestinationRequest
+      ) returns (
+      ResolveDestinationResponse
+      );
+
+  rpc ResolveDestinationStream(
+      ResolveDestinationRequest
+      ) returns (
+      ResolveDestinationResponse
+      );
+
+  rpc GetUserContact(
+      GetUserContactRequest
+      ) returns (
+      GetUserContactResponse
+      );
+}

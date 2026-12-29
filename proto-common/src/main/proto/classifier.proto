@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package omninetworks.alerting.v1;
+
+option java_package = "com.omninetworks.alerting.v1";
+option java_multiple_files = true;
+
+import "alert.proto";
+
+
+
+service ClassifierService {
+
+  rpc Classify(ClassifyRequest) returns (ClassifyResponse);
+}
+
+
+
+message ClassifyRequest {
+
+
+  string alert_id = 1;
+  string correlation_id = 2;
+
+  string department = 3;
+  string metrics_severity = 4;
+
+  double business_criticality = 5;
+  double keyword_score = 6;
+  int32 historical_frequency_24h = 7;
+  int32 correlation_count = 8;
+  int32 duplicate_count = 9;
+  double source_reliability_score = 10;
+}
+
+
+
+message ClassifyResponse {
+
+
+  Severity severity = 1;
+  double confidence = 2;
+  string model_version = 3;
+
+  bool used_fallback = 4;
+  repeated FeatureContribution top_features = 5;
+}
